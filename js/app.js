@@ -6,56 +6,99 @@
 
 import { dataService } from './dataService.js';
 
-window.addEventListener("DOMContentLoaded", start);
+window.addEventListener('DOMContentLoaded', start);
 
 /**
  * Render the equipment and loans.
  */
-
 function start() {
     renderEquipmentList();
     renderActiveLoans();
 }
 
 /**
- * Render the equipment list into the page.
- * This loads all equipment items from localStorage via dataService,
- * then creates HTML cards for each item.
+ * Load equipment through dataService and render it safely.
  */
 async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
 
-    container.innerHTML = items.map(item => `
-    <li class="equipment-card status-${item.status}">
-        <h3>${item.name}</h3>
-        <span class="badge">${item.category}</span>
-        <p>Status: <strong>${item.status}</strong></p>
-    </li>`).join('');
+    // Remove old cards before rebuilding the list.
+    container.replaceChildren();
+
+    items.forEach(item => {
+        const card = document.createElement('li');
+        card.classList.add('equipment-card');
+
+        // Only use recognised values for status styling.
+        if (item.status === 'available' || item.status === 'loaned') {
+            card.classList.add(`status-${item.status}`);
+        }
+
+        const heading = document.createElement('h3');
+        heading.textContent = item.name;
+
+        const category = document.createElement('span');
+        category.classList.add('badge');
+        category.textContent = item.category;
+
+        const status = document.createElement('p');
+        const statusValue = document.createElement('strong');
+        statusValue.textContent = item.status;
+        status.append('Status: ', statusValue);
+
+        card.append(heading, category, status);
+        container.append(card);
+    });
 }
 
 /**
- * Render the list of active loans into the page.
- * It also looks up the equipment name for each loan.
+ * Load loan records and their equipment names, then render safely.
+ * Active-only filtering will be added as part of GT-104.
  */
 async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
     const loans = await dataService.getLoans();
     const equipment = await dataService.getEquipment();
 
+    container.replaceChildren();
+
     if (loans.length === 0) {
-        container.innerHTML = '<p>No active loans.</p>';
+        const message = document.createElement('p');
+        message.textContent = 'No active loans.';
+        container.append(message);
         return;
     }
 
-    container.innerHTML = loans.map(loan => {
+    loans.forEach(loan => {
         const item = equipment.find(e => e.id === loan.equipmentId);
-        return `
-    <div class="loan-card" data-loan-id="${loan.id}">
-        <h4>${item ? item.name : 'Unknown Equipment'}</h4>
-        <p><strong>Borrower:</strong> ${loan.borrowerName} (${loan.borrowerEmail})</p>
-        <p><strong>Due Date:</strong> ${loan.dueDate}</p>
-    </div>
-    `;
-    }).join('');
+
+        const card = document.createElement('div');
+        card.classList.add('loan-card');
+        card.dataset.loanId = loan.id;
+
+        const heading = document.createElement('h4');
+        heading.textContent = item ? item.name : 'Unknown Equipment';
+
+        const borrower = document.createElement('p');
+        const borrowerLabel = document.createElement('strong');
+        borrowerLabel.textContent = 'Borrower:';
+
+        const borrowerDetails = document.createElement('span');
+        borrowerDetails.textContent =
+            ` ${loan.borrowerName} (${loan.borrowerEmail})`;
+
+        borrower.append(borrowerLabel, borrowerDetails);
+
+        const dueDate = document.createElement('p');
+        const dueDateLabel = document.createElement('strong');
+        dueDateLabel.textContent = 'Due Date:';
+
+        const dueDateValue = document.createElement('span');
+        dueDateValue.textContent = ` ${loan.dueDate}`;
+
+        dueDate.append(dueDateLabel, dueDateValue);
+        card.append(heading, borrower, dueDate);
+        container.append(card);
+    });
 }
