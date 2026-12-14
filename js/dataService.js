@@ -76,14 +76,17 @@ function seedInitialData() {
 
 seedInitialData();
 
+function readRecords(key) {
+    return JSON.parse(localStorage.getItem(key)) || [];
+}
+
 export const dataService = {
     /**
      * Load equipment data from localStorage.
      * @returns {Promise<Equipment[]>} Array of equipment items.
      */
     async getEquipment() {
-        const data = localStorage.getItem(STORAGE_KEYS.EQUIPMENT);
-        return JSON.parse(data) || [];
+        return readRecords(STORAGE_KEYS.EQUIPMENT);
     },
 
     /**
@@ -91,8 +94,7 @@ export const dataService = {
      * @returns {Promise<Loan[]>} Array of loan records.
      */
     async getLoans() {
-        const data = localStorage.getItem(STORAGE_KEYS.LOANS);
-        return JSON.parse(data) || [];
+        return readRecords(STORAGE_KEYS.LOANS);
     },
 
     /**
@@ -101,20 +103,32 @@ export const dataService = {
      * @returns {Promise<Loan>} The newly created loan record.
      */
     async saveLoan(loanData) {
-        const loans = await this.getLoans();
+        const equipment = readRecords(STORAGE_KEYS.EQUIPMENT);
+        const item = equipment.find(e => e.id === loanData.equipmentId);
+        if (!item || item.status !== 'available') {
+            throw new Error('Equipment is unavailable.');
+        }
+
+        const previousLoans = localStorage.getItem(STORAGE_KEYS.LOANS);
+        const loans = JSON.parse(previousLoans) || [];
         const newLoan = {
-            id: `LN-${Date.now().toString().slice(-4)}`,
+            id: `LN-${Date.now()}-${loans.length}`,
             status: 'active',
             ...loanData
         };
         loans.push(newLoan);
+        item.status = 'loaned';
         localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
 
-        const equipment = await this.getEquipment();
-        const item = equipment.find(e => e.id === loanData.equipmentId);
-        if (item) {
-            item.status = 'loaned';
+        try {
             localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+        } catch (error) {
+            if (previousLoans === null) {
+                localStorage.removeItem(STORAGE_KEYS.LOANS);
+            } else {
+                localStorage.setItem(STORAGE_KEYS.LOANS, previousLoans);
+            }
+            throw error;
         }
 
         return newLoan;

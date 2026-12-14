@@ -6,14 +6,74 @@
 
 import { dataService } from './dataService.js';
 
+const checkoutDialog = document.getElementById('checkout-dialog');
+const checkoutForm = document.getElementById('checkout-form');
+const checkoutError = document.getElementById('checkout-error');
+const cancelCheckout = document.getElementById('checkout-cancel');
+const submitCheckout = checkoutForm.querySelector('button[type="submit"]');
+let checkoutItem;
+
 window.addEventListener('DOMContentLoaded', start);
 
 /**
  * Render the equipment and loans.
  */
 function start() {
+    checkoutForm.addEventListener('submit', saveCheckout);
+    cancelCheckout.addEventListener('click', () => checkoutDialog.close());
+    checkoutDialog.addEventListener('cancel', event => {
+        if (submitCheckout.disabled) {
+            event.preventDefault();
+        }
+    });
     renderEquipmentList();
     renderActiveLoans();
+}
+
+function openCheckout(item) {
+    checkoutItem = item;
+    checkoutForm.reset();
+    checkoutError.textContent = '';
+    document.getElementById('checkout-equipment').textContent = item.name;
+    checkoutDialog.showModal();
+}
+
+async function saveCheckout(event) {
+    event.preventDefault();
+    if (submitCheckout.disabled) {
+        return;
+    }
+
+    const fields = new FormData(checkoutForm);
+    const borrowerName = fields.get('borrowerName').trim();
+    if (!borrowerName) {
+        checkoutError.textContent = 'Enter the borrower’s name.';
+        document.getElementById('borrower-name').focus();
+        return;
+    }
+
+    checkoutError.textContent = '';
+    submitCheckout.disabled = true;
+    cancelCheckout.disabled = true;
+
+    try {
+        await dataService.saveLoan({
+            equipmentId: checkoutItem.id,
+            borrowerName,
+            borrowerEmail: fields.get('borrowerEmail'),
+            dueDate: fields.get('dueDate')
+        });
+    } catch {
+        checkoutError.textContent = 'Checkout could not be saved. Check that the equipment is still available and try again.';
+        return;
+    } finally {
+        submitCheckout.disabled = false;
+        cancelCheckout.disabled = false;
+    }
+
+    checkoutDialog.close();
+    await Promise.all([renderEquipmentList(), renderActiveLoans()]);
+    document.getElementById('equipment-heading').focus({ preventScroll: true });
 }
 
 /**
@@ -48,6 +108,15 @@ async function renderEquipmentList() {
         status.append('Status: ', statusValue);
 
         card.append(heading, category, status);
+        if (item.status === 'available') {
+            const checkoutButton = document.createElement('button');
+            checkoutButton.classList.add('btn', 'checkout-button');
+            checkoutButton.type = 'button';
+            checkoutButton.textContent = 'Checkout';
+            checkoutButton.setAttribute('aria-label', `Checkout ${item.name}`);
+            checkoutButton.addEventListener('click', () => openCheckout(item));
+            card.append(checkoutButton);
+        }
         container.append(card);
     });
 }
