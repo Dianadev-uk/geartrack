@@ -6,11 +6,13 @@
 
 import { dataService } from './dataService.js';
 
+const categoryFilter = document.getElementById('equipment-category');
 const checkoutDialog = document.getElementById('checkout-dialog');
 const checkoutForm = document.getElementById('checkout-form');
 const checkoutError = document.getElementById('checkout-error');
 const cancelCheckout = document.getElementById('checkout-cancel');
 const submitCheckout = checkoutForm.querySelector('button[type="submit"]');
+let equipmentItems = [];
 let checkoutItem;
 
 window.addEventListener('DOMContentLoaded', start);
@@ -19,6 +21,7 @@ window.addEventListener('DOMContentLoaded', start);
  * Render the equipment and loans.
  */
 function start() {
+    categoryFilter.addEventListener('change', renderEquipmentList);
     checkoutForm.addEventListener('submit', saveCheckout);
     cancelCheckout.addEventListener('click', () => checkoutDialog.close());
     checkoutDialog.addEventListener('cancel', event => {
@@ -26,7 +29,7 @@ function start() {
             event.preventDefault();
         }
     });
-    renderEquipmentList();
+    refreshEquipmentList();
     renderActiveLoans();
 }
 
@@ -72,16 +75,40 @@ async function saveCheckout(event) {
     }
 
     checkoutDialog.close();
-    await Promise.all([renderEquipmentList(), renderActiveLoans()]);
+    await Promise.all([refreshEquipmentList(), renderActiveLoans()]);
     document.getElementById('equipment-heading').focus({ preventScroll: true });
 }
 
 /**
- * Load equipment through dataService and render it safely.
+ * Reload inventory and rebuild the category options from all equipment.
  */
-async function renderEquipmentList() {
+async function refreshEquipmentList() {
+    equipmentItems = await dataService.getEquipment();
+    const selectedCategory = categoryFilter.value;
+    const categories = new Set(equipmentItems.map(item => item.category).filter(Boolean));
+    const allOption = categoryFilter.options[0];
+    categoryFilter.replaceChildren(allOption);
+
+    for (const category of [...categories].sort((a, b) => a.localeCompare(b))) {
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.append(option);
+    }
+
+    categoryFilter.value = categories.has(selectedCategory) ? selectedCategory : '';
+    renderEquipmentList();
+}
+
+/**
+ * Render the equipment matching the selected category safely.
+ */
+function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
-    const items = await dataService.getEquipment();
+    const category = categoryFilter.value;
+    const items = category
+        ? equipmentItems.filter(item => item.category === category)
+        : equipmentItems;
 
     // Remove old cards before rebuilding the list.
     container.replaceChildren();

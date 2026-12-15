@@ -9,6 +9,27 @@
 }
 
 /* Equipment Cards */
+.equipment-filter {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.equipment-filter label {
+    font-weight: 600;
+}
+
+.equipment-filter select {
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--text-muted);
+    border-radius: 6px;
+    color: var(--text-main);
+    background-color: var(--card-bg);
+    font: inherit;
+}
+
 .equipment-card {
     padding: 14px 18px;
     border-radius: var(--radius);
