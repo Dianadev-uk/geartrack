@@ -1,8 +1,6 @@
 # GearTrack — Department Equipment Loan Manager
 
-GearTrack is an internal web application used by college department staff to manage the loaning of shared equipment (cameras, laptops, tripods, and tools) to students and faculty.
-
-This repository serves as a starter pack inherited from a previous developer. Your task as a junior developer joining the team is to explore the existing architecture, maintain the established coding standards, and implement features from the documented project backlog.
+GearTrack is an internal web application for college department staff who lend shared equipment to students and faculty. Staff can find equipment, check it out, record returns and see which active loans are overdue.
 
 ## Repository Structure
 
@@ -15,9 +13,9 @@ geartrack/
 ├── js/
 │   ├── app.js          # Main UI controller & DOM rendering logic
 │   └── dataService.js  # Data abstraction layer (localStorage engine)
+├── docs/               # Architecture decision records
 ├── README.md           # Project documentation & onboarding guide
 └── backlog.md          # Prioritised task backlog
-
 ```
 
 ## Architecture & Style Guide
@@ -36,42 +34,48 @@ const equipment = await dataService.getEquipment();
 
 ### 2. JavaScript Style Standards
 
-* **ES Modules:** Use native ES6 module imports/exports (`type="module"` in HTML).
-* **Variable Declaration:** Default to `const`. Use `let` only when reassignment is required. Do not use `var`.
-* **Naming Conventions:**
-* `camelCase` for variable, property, and function names (e.g., `getActiveLoans`).
-* `PascalCase` for constructor functions or component files (e.g., `EquipmentList.js`).
-* `kebab-case` for CSS class names and IDs (e.g., `.equipment-card`, `#active-loans-list`).
+- **ES modules** — Use native JavaScript imports and exports with `type="module"` in HTML.
+- **Variable declarations** — Default to `const`. Use `let` only when reassignment is required. Avoid `var`.
+- **Naming conventions**
+  - Use `camelCase` for variables, properties and functions, such as `getLoans`.
+  - Use `PascalCase` for constructors or component files, such as `EquipmentList.js`.
+  - Use `kebab-case` for CSS classes and IDs, such as `.equipment-card` and `#active-loans-list`.
+- **Safe DOM rendering** — Build elements with `createElement()` and render dynamic values as plain text with `textContent`. Keep user-provided values out of HTML strings to prevent DOM-based XSS.
 
+## Running with VS Code Live Server
 
-* **DOM & Security:** When rendering dynamic content into the DOM, ensure user-provided input is sanitised to prevent DOM-based XSS vulnerability vectors.
+1. Clone or download the repository and open its folder in VS Code.
+2. Install the **Live Server** extension from the Extensions view.
+3. In the Explorer, right-click `index.html` and select **Open with Live Server**. GearTrack opens in your browser at a local HTTP address.
 
-## Getting Started
+Use the Live Server address to load the app's native JavaScript modules over HTTP.
 
-1. **Download** this repository to your local machine.
-2. **Launch via Local HTTP Server:** Because this project uses native ES modules (`import`/`export`), opening `index.html` directly via the file system (`file://`) will trigger CORS restrictions. Use a local development server such as the Live Server extension fo r VS Code.
-3. **Inspect the Data:** On initial load, `dataService.js` seeds initial sample data into your browser's `localStorage`. You can clear your browser storage at any time to reset to the default state.
+## Implemented Features
 
-## Features Working Out-of-the-Box
+| Ticket | Feature |
+| --- | --- |
+| GT-101 | Check out available equipment through a modal form. |
+| GT-102 | Filter equipment by categories generated from the inventory. |
+| GT-103 | Render equipment and loan details safely as plain text. |
+| GT-104 | Mark loans as returned and make the equipment available again. |
+| GT-105 | Highlight overdue active loans and show an overdue count. |
+| GT-106 | Search by name or ID with a short debounce and combine search with the category filter. |
 
-* **Data Seeding & Persistence:** Automated initial data bootstrap into `localStorage` if empty.
-* **Equipment List View:** Dynamic rendering of current department equipment with categories and availability status.
-* **Active Loans View:** Dynamic rendering of current active gear loans, detailing borrower contact info and return due dates.
+See the [feature backlog](backlog.md) for ticket descriptions and acceptance criteria.
 
-## Feature Backlog Overview
+## Data Storage
 
-**Core:**
+GearTrack saves equipment and loan records in this browser's `localStorage` for the Live Server address. Records persist across page reloads. When the site has no stored data, `dataService.js` loads sample equipment and loans. Clearing site data for that address removes saved changes and restores the sample records on the next load.
 
-* **`GT-101` (Low)**: **Checkout Form Modal
-* **`GT-102` (Low):** Equipment Category Filtering
-* **`GT-103` (Medium):** DOM-based XSS Mitigation
-* **`GT-104` (Medium):** Return Gear / Check-In Flow
+## Architecture Decision Records
 
-**Stretch - choose 2:**
+- [ADR-001 — Safe rendering of equipment and loan data](docs/adr-001-safe-rendering.md)
+- [ADR-002 — Save loans and equipment together](docs/adr-002-loan-and-equipment-persistence.md)
+- [ADR-003 — Compare overdue loans by local calendar date](docs/adr-003-overdue-loan-calendar-dates.md)
 
-* **`GT-105` (Medium-High):** Overdue Loan Awareness
-* **`GT-106` (Medium-High):** Live Inventory Search & Debouncing
-* **`GT-107` (High):** Department Usage Stats Dashboard
-* **`GT-108` (High):** Client-Side CSV Data Export
+## Known Limitations
 
-Refer to `backlog.md` for full acceptance criteria. Core tickets are mandatory; complete 2 of the 4 Stretch tickets.
+- Simultaneous changes from separate tabs can overwrite each other.
+- Overdue status recalculates on render. A page left open past midnight reflects the new date on its next render.
+- Malformed stored data can prevent the app from loading or rendering correctly.
+- Screen-reader behaviour has not been verified.

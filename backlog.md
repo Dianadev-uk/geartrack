@@ -2,6 +2,19 @@
 
 Complete GT-101 to GT-104 and select 2 from GT-105 to GT-108
 
+## Completion Status
+
+| Ticket | Status |
+| --- | --- |
+| GT-101 | Implemented |
+| GT-102 | Implemented |
+| GT-103 | Implemented |
+| GT-104 | Implemented |
+| GT-105 | Implemented |
+| GT-106 | Implemented |
+| GT-107 | Not selected |
+| GT-108 | Not selected |
+
 ## [GT-101] Feature: Checkout Form Modal (Complexity: Low)
 **Description:**
 Add a "Checkout Equipment" button next to available equipment items. Clicking this button opens a simple form modal allowing department staff to initiate a loan.
