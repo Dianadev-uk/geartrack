@@ -173,15 +173,15 @@ async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
     const loans = (await dataService.getLoans()).filter(loan => loan.status === 'active');
     const equipment = await dataService.getEquipment();
+    const summary = document.getElementById('overdue-summary');
+    const now = new Date();
+    const year = String(now.getFullYear()).padStart(4, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const today = `${year}-${month}-${day}`;
+    let overdueCount = 0;
 
     container.replaceChildren();
-
-    if (loans.length === 0) {
-        const message = document.createElement('p');
-        message.textContent = 'No active loans.';
-        container.append(message);
-        return;
-    }
 
     loans.forEach(loan => {
         const item = equipment.find(e => e.id === loan.equipmentId);
@@ -192,6 +192,17 @@ async function renderActiveLoans() {
 
         const heading = document.createElement('h3');
         heading.textContent = item ? item.name : 'Unknown Equipment';
+        card.append(heading);
+
+        // Date inputs store zero-padded calendar dates, which sort chronologically.
+        if (/^\d{4}-\d{2}-\d{2}$/.test(loan.dueDate) && loan.dueDate < today) {
+            overdueCount += 1;
+            card.classList.add('overdue');
+            const overdueLabel = document.createElement('p');
+            overdueLabel.classList.add('overdue-label');
+            overdueLabel.textContent = 'Overdue';
+            card.append(overdueLabel);
+        }
 
         const borrower = document.createElement('p');
         const borrowerLabel = document.createElement('strong');
@@ -219,7 +230,19 @@ async function renderActiveLoans() {
         returnButton.setAttribute('aria-label', `Mark Returned: ${heading.textContent}`);
         returnButton.addEventListener('click', () => markReturned(loan.id, returnButton));
 
-        card.append(heading, borrower, dueDate, returnButton);
+        card.append(borrower, dueDate, returnButton);
         container.append(card);
     });
+
+    const loanLabel = overdueCount === 1 ? 'Loan' : 'Loans';
+    const summaryText = `${overdueCount} Overdue ${loanLabel}`;
+    if (summary.textContent !== summaryText) {
+        summary.textContent = summaryText;
+    }
+
+    if (loans.length === 0) {
+        const message = document.createElement('p');
+        message.textContent = 'No active loans.';
+        container.append(message);
+    }
 }

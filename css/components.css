@@ -107,7 +107,18 @@
     margin-bottom: 12px;
 }
 
-/* Overdue Loan Highlight (For GT-104) */
+/* Overdue loan indicators */
+.overdue-summary:not(:empty) {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
 .loan-card.overdue {
     background-color: var(--danger-bg);
     border-color: #feb2b2;
@@ -116,6 +127,10 @@
 
 .loan-card.overdue p {
     color: var(--danger-text);
+}
+
+.overdue-label {
+    font-weight: 600;
 }
 
 /* Buttons & Inputs (For GT-101) */

@@ -32,4 +32,6 @@ existing CSS classes and read records through `dataService.js`.
 
 HTML-like values appear as literal text in both lists. Card construction
 is more verbose, and future fields should use the same text-rendering
-pattern. Browser verification of both GT-103 strings is pending.
+pattern. The project author confirmed in manual browser tests that both
+GT-103 payloads displayed literally in borrower and equipment fields
+without triggering alerts.
