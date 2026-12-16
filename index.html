@@ -19,12 +19,17 @@
         <section class="panel">
             <h2 id="equipment-heading" tabindex="-1">Available Equipment</h2>
             <div class="equipment-filter">
+                <label for="equipment-search">Search equipment by name or ID</label>
+                <input id="equipment-search" type="search">
+            </div>
+            <div class="equipment-filter">
                 <label for="equipment-category">Category</label>
                 <select id="equipment-category">
                     <option value="">All</option>
                 </select>
             </div>
             <ul id="equipment-list" class="item-list"></ul>
+            <p id="equipment-search-status" role="status"></p>
         </section>
 
         <section class="panel">

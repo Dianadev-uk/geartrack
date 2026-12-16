@@ -19,7 +19,8 @@
     font-weight: 600;
 }
 
-.equipment-filter select {
+.equipment-filter select,
+.equipment-filter input {
     width: 100%;
     min-width: 0;
     padding: 8px;

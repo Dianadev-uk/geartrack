@@ -7,12 +7,14 @@
 import { dataService } from './dataService.js';
 
 const categoryFilter = document.getElementById('equipment-category');
+const equipmentSearch = document.getElementById('equipment-search');
 const checkoutDialog = document.getElementById('checkout-dialog');
 const checkoutForm = document.getElementById('checkout-form');
 const checkoutError = document.getElementById('checkout-error');
 const cancelCheckout = document.getElementById('checkout-cancel');
 const submitCheckout = checkoutForm.querySelector('button[type="submit"]');
 let equipmentItems = [];
+let searchTimer;
 let checkoutItem;
 
 window.addEventListener('DOMContentLoaded', start);
@@ -22,6 +24,7 @@ window.addEventListener('DOMContentLoaded', start);
  */
 function start() {
     categoryFilter.addEventListener('change', renderEquipmentList);
+    equipmentSearch.addEventListener('input', scheduleEquipmentSearch);
     checkoutForm.addEventListener('submit', saveCheckout);
     cancelCheckout.addEventListener('click', () => checkoutDialog.close());
     checkoutDialog.addEventListener('cancel', event => {
@@ -119,14 +122,36 @@ async function refreshEquipmentList() {
 }
 
 /**
- * Render the equipment matching the selected category safely.
+ * Wait for a pause in typing before applying the latest query.
+ */
+function scheduleEquipmentSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderEquipmentList, 275);
+}
+
+/**
+ * Render equipment matching both the selected category and the search query.
  */
 function renderEquipmentList() {
+    clearTimeout(searchTimer);
     const container = document.getElementById('equipment-list');
+    const searchStatus = document.getElementById('equipment-search-status');
     const category = categoryFilter.value;
-    const items = category
-        ? equipmentItems.filter(item => item.category === category)
-        : equipmentItems;
+    const query = equipmentSearch.value.trim().toLowerCase();
+    const items = equipmentItems.filter(item => {
+        const matchesCategory = !category || item.category === category;
+        const matchesQuery = !query ||
+            item.name.toLowerCase().includes(query) ||
+            item.id.toLowerCase().includes(query);
+        return matchesCategory && matchesQuery;
+    });
+
+    const message = items.length === 0
+        ? 'No equipment matching your search.'
+        : '';
+    if (searchStatus.textContent !== message) {
+        searchStatus.textContent = message;
+    }
 
     // Remove old cards before rebuilding the list.
     container.replaceChildren();
