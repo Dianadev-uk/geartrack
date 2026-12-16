@@ -5,6 +5,7 @@
  * @enum {string}
  */
 const STORAGE_KEYS = {
+    STATE: 'geartrack_state',
     EQUIPMENT: 'geartrack_equipment',
     LOANS: 'geartrack_loans'
 };
@@ -66,6 +67,10 @@ const initialLoans = [
  * This ensures the app has initial data to display on first load.
  */
 function seedInitialData() {
+    if (localStorage.getItem(STORAGE_KEYS.STATE)) {
+        return;
+    }
+
     if (!localStorage.getItem(STORAGE_KEYS.EQUIPMENT)) {
         localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(initialEquipment));
     }
@@ -80,13 +85,25 @@ function readRecords(key) {
     return JSON.parse(localStorage.getItem(key)) || [];
 }
 
+function readState() {
+    const state = localStorage.getItem(STORAGE_KEYS.STATE);
+    return state ? JSON.parse(state) : {
+        equipment: readRecords(STORAGE_KEYS.EQUIPMENT),
+        loans: readRecords(STORAGE_KEYS.LOANS)
+    };
+}
+
+function saveState(equipment, loans) {
+    localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify({ equipment, loans }));
+}
+
 export const dataService = {
     /**
      * Load equipment data from localStorage.
      * @returns {Promise<Equipment[]>} Array of equipment items.
      */
     async getEquipment() {
-        return readRecords(STORAGE_KEYS.EQUIPMENT);
+        return readState().equipment;
     },
 
     /**
@@ -94,7 +111,7 @@ export const dataService = {
      * @returns {Promise<Loan[]>} Array of loan records.
      */
     async getLoans() {
-        return readRecords(STORAGE_KEYS.LOANS);
+        return readState().loans;
     },
 
     /**
@@ -103,14 +120,12 @@ export const dataService = {
      * @returns {Promise<Loan>} The newly created loan record.
      */
     async saveLoan(loanData) {
-        const equipment = readRecords(STORAGE_KEYS.EQUIPMENT);
+        const { equipment, loans } = readState();
         const item = equipment.find(e => e.id === loanData.equipmentId);
         if (!item || item.status !== 'available') {
             throw new Error('Equipment is unavailable.');
         }
 
-        const previousLoans = localStorage.getItem(STORAGE_KEYS.LOANS);
-        const loans = JSON.parse(previousLoans) || [];
         const newLoan = {
             id: `LN-${Date.now()}-${loans.length}`,
             status: 'active',
@@ -118,19 +133,29 @@ export const dataService = {
         };
         loans.push(newLoan);
         item.status = 'loaned';
-        localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
-
-        try {
-            localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
-        } catch (error) {
-            if (previousLoans === null) {
-                localStorage.removeItem(STORAGE_KEYS.LOANS);
-            } else {
-                localStorage.setItem(STORAGE_KEYS.LOANS, previousLoans);
-            }
-            throw error;
-        }
+        saveState(equipment, loans);
 
         return newLoan;
+    },
+
+    /**
+     * Record a return and update the equipment availability together.
+     * @param {string} loanId - ID of the active loan to return.
+     * @returns {Promise<void>}
+     */
+    async returnLoan(loanId) {
+        const { equipment, loans } = readState();
+        const loan = loans.find(record => record.id === loanId && record.status === 'active');
+        const item = loan && equipment.find(record => record.id === loan.equipmentId);
+        if (!item) {
+            throw new Error('Active loan or equipment could not be found.');
+        }
+
+        loan.status = 'returned';
+        const stillLoaned = loans.some(record =>
+            record.equipmentId === item.id && record.status === 'active'
+        );
+        item.status = stillLoaned ? 'loaned' : 'available';
+        saveState(equipment, loans);
     }
 };

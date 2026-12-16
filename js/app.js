@@ -79,6 +79,24 @@ async function saveCheckout(event) {
     document.getElementById('equipment-heading').focus({ preventScroll: true });
 }
 
+async function markReturned(loanId, button) {
+    const errorMessage = document.getElementById('return-error');
+    errorMessage.textContent = '';
+    button.disabled = true;
+
+    try {
+        await dataService.returnLoan(loanId);
+    } catch {
+        errorMessage.textContent = 'The return could not be saved. Refresh the page or try again.';
+        button.disabled = false;
+        button.focus();
+        return;
+    }
+
+    await Promise.all([refreshEquipmentList(), renderActiveLoans()]);
+    document.getElementById('active-loans-heading').focus();
+}
+
 /**
  * Reload inventory and rebuild the category options from all equipment.
  */
@@ -149,12 +167,11 @@ function renderEquipmentList() {
 }
 
 /**
- * Load loan records and their equipment names, then render safely.
- * Active-only filtering will be added as part of GT-104.
+ * Render active loan records and their equipment names safely.
  */
 async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
-    const loans = await dataService.getLoans();
+    const loans = (await dataService.getLoans()).filter(loan => loan.status === 'active');
     const equipment = await dataService.getEquipment();
 
     container.replaceChildren();
@@ -173,7 +190,7 @@ async function renderActiveLoans() {
         card.classList.add('loan-card');
         card.dataset.loanId = loan.id;
 
-        const heading = document.createElement('h4');
+        const heading = document.createElement('h3');
         heading.textContent = item ? item.name : 'Unknown Equipment';
 
         const borrower = document.createElement('p');
@@ -194,7 +211,15 @@ async function renderActiveLoans() {
         dueDateValue.textContent = ` ${loan.dueDate}`;
 
         dueDate.append(dueDateLabel, dueDateValue);
-        card.append(heading, borrower, dueDate);
+
+        const returnButton = document.createElement('button');
+        returnButton.classList.add('btn', 'return-button');
+        returnButton.type = 'button';
+        returnButton.textContent = 'Mark Returned';
+        returnButton.setAttribute('aria-label', `Mark Returned: ${heading.textContent}`);
+        returnButton.addEventListener('click', () => markReturned(loan.id, returnButton));
+
+        card.append(heading, borrower, dueDate, returnButton);
         container.append(card);
     });
 }

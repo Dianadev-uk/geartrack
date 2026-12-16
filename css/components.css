@@ -83,7 +83,7 @@
     border-left: 4px solid var(--primary);
 }
 
-.loan-card h4 {
+.loan-card h3 {
     font-size: 1rem;
     color: var(--text-main);
     margin-bottom: 6px;
@@ -93,6 +93,18 @@
     font-size: 0.875rem;
     color: var(--text-muted);
     margin-bottom: 4px;
+}
+
+.return-button {
+    margin-top: 8px;
+}
+
+#return-error {
+    color: var(--danger-text);
+}
+
+#return-error:not(:empty) {
+    margin-bottom: 12px;
 }
 
 /* Overdue Loan Highlight (For GT-104) */
